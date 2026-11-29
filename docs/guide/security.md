@@ -23,7 +23,7 @@ The data-encryption key seals secrets in the server state with AES-256-GCM. For 
 
 Releases are built and signed in CI with **keyless cosign** and a published `SHA256SUMS` + SBOM. The public mirror is not re-signed, so artifacts stay independently verifiable against the source workflow's identity. See [install](install.md) for the verify command.
 
-Agent self-upgrade adds one long-lived key: the release pipeline signs `agent-manifest.json` with a dedicated ed25519 key held only as a secret of the gated release environment, and the public half is compiled into every agent. An agent installs a new build only if that signature, the binary's sha256 and the version (newer than itself, equal to the request) all check out — see [operations](operations.md), "Agent self-upgrade".
+Releases carry one long-lived key: an ed25519 release key that never touches CI. After CI builds a release, the maintainer signs `agent-manifest.json` and `SHA256SUMS` with it offline; the public half is compiled into every agent and embedded in `install.sh`. A server's self-update refuses a release whose `SHA256SUMS.sig` does not verify, so even a compromised GitHub repository, pipeline or token cannot push a build to installed servers or agents. An agent installs a new build only if that signature, the binary's sha256 and the version (newer than itself, equal to the request) all check out — see [operations](operations.md), "Agent self-upgrade".
 
 ## Self-update is fail-closed
 

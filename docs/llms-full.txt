@@ -178,7 +178,7 @@ The data-encryption key seals secrets in the server state with AES-256-GCM. For 
 
 Releases are built and signed in CI with **keyless cosign** and a published `SHA256SUMS` + SBOM. The public mirror is not re-signed, so artifacts stay independently verifiable against the source workflow's identity. See [install](install.md) for the verify command.
 
-Agent self-upgrade adds one long-lived key: the release pipeline signs `agent-manifest.json` with a dedicated ed25519 key held only as a secret of the gated release environment, and the public half is compiled into every agent. An agent installs a new build only if that signature, the binary's sha256 and the version (newer than itself, equal to the request) all check out — see [operations](operations.md), "Agent self-upgrade".
+Releases carry one long-lived key: an ed25519 release key that never touches CI. After CI builds a release, the maintainer signs `agent-manifest.json` and `SHA256SUMS` with it offline; the public half is compiled into every agent and embedded in `install.sh`. A server's self-update refuses a release whose `SHA256SUMS.sig` does not verify, so even a compromised GitHub repository, pipeline or token cannot push a build to installed servers or agents. An agent installs a new build only if that signature, the binary's sha256 and the version (newer than itself, equal to the request) all check out — see [operations](operations.md), "Agent self-upgrade".
 
 ## Self-update is fail-closed
 
@@ -230,7 +230,7 @@ From **v0.3.25** an agent can upgrade itself over the connection it already make
 Open a host and click **Upgrade agent to vX** (or `POST /api/hosts/{name}/agent-upgrade`, admin; `DELETE` cancels). Upgrade one host first, then the rest — each request is per host and audited. What happens:
 
 1. The poll response carries the target version. The agent refuses anything that is not newer than itself.
-2. It downloads `agent-manifest.json` and its signature from the server and verifies them against the release key **compiled into the agent**. The signing key exists only in the release pipeline, so a tampered `agent-dist`, a man-in-the-middle or the server itself cannot hand an agent an unofficial build or replay an older signed release. (The server can still change what the agent applies — that is its job — so protect the server as you would any configuration-management controller.)
+2. It downloads `agent-manifest.json` and its signature from the server and verifies them against the release key **compiled into the agent**. The signing key is kept offline by the maintainer and never touches CI, so a tampered `agent-dist`, a man-in-the-middle or the server itself cannot hand an agent an unofficial build or replay an older signed release. (The server can still change what the agent applies — that is its job — so protect the server as you would any configuration-management controller.)
 3. It downloads its platform's binary, checks the sha256 from the manifest, runs it with `-version`, then swaps it in, keeping the previous binary as `hostcd-agent.bak` (`hostcd-agent.exe.bak` on Windows), and restarts: systemd restarts it on Linux, and on Windows the agent re-runs its `hostcd-agent` scheduled task (set `windowsTask:` in `agent.yaml` if yours is named differently).
 4. The new agent is on probation until it reaches the server. If it cannot do so within 5 minutes, or crashes on start three times, it restores the previous binary. The host page shows the result (**Succeeded**, or **Failed** with the reason), and both outcomes land in the audit log.
 
