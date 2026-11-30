@@ -33,6 +33,62 @@
 <h1 id="changelog">Changelog</h1>
 <p>All notable changes to hostcd are documented here. This project uses date-based
 <code>vMAJOR.MINOR.PATCH</code> tags; security releases are called out explicitly.</p>
+<h2 id="0329--2026-11-30">[0.3.29] — 2026-11-30</h2>
+<p>A security release. The fixes come from a white-box review of the server,
+the SSO paths and the release pipeline. Releases are now signed offline, so a
+stolen GitHub token can no longer publish a release that servers and agents
+accept. Upgrading is recommended.</p>
+<h3 id="security">Security</h3>
+<ul>
+<li><strong>Port-forward no longer runs pod content on the hostcd origin.</strong> A
+forwarded web UI used to be served from the hostcd address, so its scripts
+could call the hostcd API with the admin's session. Port-forward now opens
+a signed, time-limited link (2 hours) in a sandbox that cannot read the
+session. The link stops working when the user signs out everywhere, loses
+the admin role or loses access to the cluster.</li>
+<li><strong><code>-read-only</code> now also blocks shells and cluster credentials.</strong> Kubeconfig
+download, pod exec, node shell and port-forward were still reachable on a
+read-only server.</li>
+<li><strong>Viewers can no longer read Kubernetes Secret values.</strong> The cluster
+explorer showed the full Secret object to any user with access to the
+cluster. Values are now hidden for non-admins; key names stay visible.</li>
+<li><strong>An approval now covers the app definition, not only the revision.</strong> An
+admin could change the source, path or values of an app that needs
+approval, and the change applied without a second admin. Edits to such an
+app now need a new approval; until then hosts keep the approved state.
+Existing approvals carry over on upgrade. App and cluster-app edits are now
+in the audit log.</li>
+<li><strong>SSO account takeover closed.</strong> An OIDC account is now bound to the IdP
+subject that first signed in with it; another subject with the same
+username is refused. A username taken from an email the IdP marks as not
+verified is refused. SCIM can no longer change or delete local admin
+accounts.</li>
+<li><strong>Login CSRF closed.</strong> An OIDC or SAML sign-in must finish in the browser
+that started it. Password login accepts only JSON requests. Parallel wrong
+passwords can no longer go past the lockout limit.</li>
+<li><strong>Releases are signed offline.</strong> CI builds a draft release with no secrets.
+The maintainer signs <code>SHA256SUMS</code> and the agent manifest on an offline
+machine, and a separate workflow checks both signatures before publishing.
+Release tags can only be created with a dedicated deploy key.</li>
+<li>Smaller fixes: an agent whose token is revoked during a long poll gets no
+further payload; one-click server update refuses to downgrade; new accounts
+start with a random session version, so an old cookie for a deleted
+account of the same name does not work; app views respect host-label
+scope; a writable server without authentication (<code>-insecure-no-auth</code>)
+answers only to a loopback host name or the <code>-advertise-url</code> host (DNS
+rebinding); Helm <code>--set</code> values are escaped.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes</h3>
+<ul>
+<li><strong>One-click server update needs <code>openssl</code></strong> on the server: the update now
+requires a valid <code>SHA256SUMS.sig</code>. <code>install.sh</code> checks the signature too
+when <code>openssl</code> is present.</li>
+<li>Existing OIDC accounts are bound to their subject at the next sign-in.</li>
+<li>SAML sign-in must start from hostcd (IdP-initiated sign-in was already not
+accepted). Over HTTPS the sign-in must also finish in the same browser.</li>
+<li>Scripts that log in with a form POST to <code>/api/login</code> must send JSON.</li>
+<li>Old port-forward URLs stop working; open port-forward again from the UI.</li>
+</ul>
 <h2 id="0328--2026-11-27">[0.3.28] — 2026-11-27</h2>
 <p>A fix for sealing-key rotation, plus two dependency security updates.</p>
 <h3 id="fixed">Fixed</h3>
@@ -50,7 +106,7 @@ the audit-sink secret again.</li>
 now includes the audit-sink secret, the agent CA and the SAML SP key. It no
 longer counts agent tokens, which are stored as one-way digests.</li>
 </ul>
-<h3 id="security">Security</h3>
+<h3 id="security-1">Security</h3>
 <ul>
 <li><code>github.com/gorilla/websocket</code> updated to the upstream fix for GO-2026-6278:
 a weak random mask key on the host and node terminals. The impact on hostcd
@@ -118,7 +174,7 @@ host's desired state still waits for approval. (#246)</li>
 <h2 id="0323--2026-11-21">[0.3.23] — 2026-11-21</h2>
 <p>A security and approvals release: the rest of the approval-gate review, for
 host apps and cluster apps alike. No new resource kinds.</p>
-<h3 id="security-1">Security</h3>
+<h3 id="security-2">Security</h3>
 <ul>
 <li><strong>A cluster-app rollback no longer bypasses the approval gate.</strong> It applied a
 past revision immediately, so a single admin could change a gated cluster app
@@ -173,7 +229,7 @@ did. (#240)</li>
 <h2 id="0321--2026-11-16">[0.3.21] — 2026-11-16</h2>
 <p>A security release. The fixes from the 2026-11 security review that had landed on
 <code>main</code> are now shipped; no new resource kinds or features.</p>
-<h3 id="security-2">Security</h3>
+<h3 id="security-3">Security</h3>
 <ul>
 <li><strong>The standalone <code>hostcd</code> server authenticates <code>/status</code>, <code>/metrics</code> and
 <code>/sync</code>.</strong> When a sync token is configured these endpoints are no longer open;
@@ -273,7 +329,7 @@ the read-only banner: <code>-read-only-note</code> sets the reset-cadence senten
 <code>-read-only-link</code> renders a &quot;Learn more →&quot; link. This is what powers the public
 anonymous demo.</li>
 </ul>
-<h3 id="security-3">Security</h3>
+<h3 id="security-4">Security</h3>
 <ul>
 <li><strong>Toolchain bumped to Go 1.26.11</strong> — picks up the <code>net/http</code> fix for
 GO-2026-6859.</li>
@@ -314,7 +370,7 @@ host's previous token immediately, so the agent is briefly offline until it is
 reconfigured with the new token.</li>
 </ul>
 <h2 id="0316--2026-11-09--reliability--ha-hardening">[0.3.16] — 2026-11-09 — reliability &amp; HA hardening</h2>
-<h3 id="security-4">Security</h3>
+<h3 id="security-5">Security</h3>
 <ul>
 <li><strong>Fixed a reload-path panic (DoS):</strong> a config reload that produced a nil
 result set could panic the server; reload is now nil-safe.</li>
@@ -359,7 +415,7 @@ when its DSN is missing, adds an embedded-key SSO end-to-end check, and the
 RUSTSEC-2024-0429 glib ignore self-expires once glib reaches ≥ 0.20.</li>
 </ul>
 <h2 id="0315--2026-11-08--security-release">[0.3.15] — 2026-11-08 — security release</h2>
-<h3 id="security-5">Security</h3>
+<h3 id="security-6">Security</h3>
 <ul>
 <li><strong>High:</strong> fixed an app-destination <strong>label-scope bypass</strong> — a per-host agent
 token could read another scope's secret-bearing manifest by reporting crafted
@@ -384,7 +440,7 @@ package/service/user/group names.</li>
 release notes.</li>
 </ul>
 <h2 id="0314--2026-11-07">[0.3.14] — 2026-11-07</h2>
-<h3 id="security-6">Security</h3>
+<h3 id="security-7">Security</h3>
 <ul>
 <li>Bumped <code>golang.org/x/oauth2</code> to v0.27.0 (CVE-2025-22868).</li>
 </ul>

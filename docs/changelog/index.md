@@ -3,6 +3,62 @@
 All notable changes to hostcd are documented here. This project uses date-based
 `vMAJOR.MINOR.PATCH` tags; security releases are called out explicitly.
 
+## [0.3.29] — 2026-11-30
+
+A security release. The fixes come from a white-box review of the server,
+the SSO paths and the release pipeline. Releases are now signed offline, so a
+stolen GitHub token can no longer publish a release that servers and agents
+accept. Upgrading is recommended.
+
+### Security
+- **Port-forward no longer runs pod content on the hostcd origin.** A
+  forwarded web UI used to be served from the hostcd address, so its scripts
+  could call the hostcd API with the admin's session. Port-forward now opens
+  a signed, time-limited link (2 hours) in a sandbox that cannot read the
+  session. The link stops working when the user signs out everywhere, loses
+  the admin role or loses access to the cluster.
+- **`-read-only` now also blocks shells and cluster credentials.** Kubeconfig
+  download, pod exec, node shell and port-forward were still reachable on a
+  read-only server.
+- **Viewers can no longer read Kubernetes Secret values.** The cluster
+  explorer showed the full Secret object to any user with access to the
+  cluster. Values are now hidden for non-admins; key names stay visible.
+- **An approval now covers the app definition, not only the revision.** An
+  admin could change the source, path or values of an app that needs
+  approval, and the change applied without a second admin. Edits to such an
+  app now need a new approval; until then hosts keep the approved state.
+  Existing approvals carry over on upgrade. App and cluster-app edits are now
+  in the audit log.
+- **SSO account takeover closed.** An OIDC account is now bound to the IdP
+  subject that first signed in with it; another subject with the same
+  username is refused. A username taken from an email the IdP marks as not
+  verified is refused. SCIM can no longer change or delete local admin
+  accounts.
+- **Login CSRF closed.** An OIDC or SAML sign-in must finish in the browser
+  that started it. Password login accepts only JSON requests. Parallel wrong
+  passwords can no longer go past the lockout limit.
+- **Releases are signed offline.** CI builds a draft release with no secrets.
+  The maintainer signs `SHA256SUMS` and the agent manifest on an offline
+  machine, and a separate workflow checks both signatures before publishing.
+  Release tags can only be created with a dedicated deploy key.
+- Smaller fixes: an agent whose token is revoked during a long poll gets no
+  further payload; one-click server update refuses to downgrade; new accounts
+  start with a random session version, so an old cookie for a deleted
+  account of the same name does not work; app views respect host-label
+  scope; a writable server without authentication (`-insecure-no-auth`)
+  answers only to a loopback host name or the `-advertise-url` host (DNS
+  rebinding); Helm `--set` values are escaped.
+
+### Upgrade notes
+- **One-click server update needs `openssl`** on the server: the update now
+  requires a valid `SHA256SUMS.sig`. `install.sh` checks the signature too
+  when `openssl` is present.
+- Existing OIDC accounts are bound to their subject at the next sign-in.
+- SAML sign-in must start from hostcd (IdP-initiated sign-in was already not
+  accepted). Over HTTPS the sign-in must also finish in the same browser.
+- Scripts that log in with a form POST to `/api/login` must send JSON.
+- Old port-forward URLs stop working; open port-forward again from the UI.
+
 ## [0.3.28] — 2026-11-27
 
 A fix for sealing-key rotation, plus two dependency security updates.
