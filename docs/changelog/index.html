@@ -33,6 +33,28 @@
 <h1 id="changelog">Changelog</h1>
 <p>All notable changes to hostcd are documented here. This project uses date-based
 <code>vMAJOR.MINOR.PATCH</code> tags; security releases are called out explicitly.</p>
+<h2 id="0331--2026-12-01">[0.3.31] — 2026-12-01</h2>
+<p>Fixes the one-click update for servers that stage agents.</p>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li><strong>One-click update no longer fails on the agent manifest signature.</strong> Since
+releases are signed offline (0.3.29), <code>agent-manifest.json.sig</code> is not
+listed in <code>SHA256SUMS</code>, and the installer stopped with &quot;no checksum for
+agent-manifest.json.sig&quot;. The installer now checks that signature directly
+with the offline release key, the same key the agents trust.</li>
+<li><strong>A failed update no longer leaves a half-updated server.</strong> The installer
+replaced the server binary and then staged the agents one file at a time, so
+a failure left a new binary waiting for a restart next to a mixed agent
+directory that the server refused to use. It now downloads and verifies the
+whole agent set first, installs the server, and only then swaps the agent
+directory. Any failure leaves the running server and its agents as they were.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes</h3>
+<ul>
+<li>Servers with <code>-agent-dist</code> that tried a one-click update to 0.3.29 or 0.3.30
+may be in that half-updated state: <code>GET /api/agent-release</code> reports that the
+manifest signature does not verify. Updating to 0.3.31 repairs it.</li>
+</ul>
 <h2 id="0330--2026-12-01">[0.3.30] — 2026-12-01</h2>
 <p>Makes one-click updates complete and easier to notice.</p>
 <h3 id="added">Added</h3>
@@ -45,7 +67,7 @@ stops; the banner and Settings still offer the update. The count is kept on
 the server per admin, so it holds across browsers. Viewers and read-only
 servers are never prompted.</li>
 </ul>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed-1">Fixed</h3>
 <ul>
 <li><strong>One-click update now refreshes the agent directory.</strong> The updater ran the
 installer without the <code>-agent-dist</code> settings, so the server moved to the new
@@ -67,7 +89,7 @@ the build.</li>
 token and a Kubernetes Secret must never come back through any GET route,
 the state files or the server log.</li>
 </ul>
-<h3 id="upgrade-notes">Upgrade notes</h3>
+<h3 id="upgrade-notes-1">Upgrade notes</h3>
 <ul>
 <li>An existing one-click setup picks up the agent-directory fix on its first
 update. If you stage agents with <code>-agent-dist</code> but set the path only in the
@@ -119,7 +141,7 @@ scope; a writable server without authentication (<code>-insecure-no-auth</code>)
 answers only to a loopback host name or the <code>-advertise-url</code> host (DNS
 rebinding); Helm <code>--set</code> values are escaped.</li>
 </ul>
-<h3 id="upgrade-notes-1">Upgrade notes</h3>
+<h3 id="upgrade-notes-2">Upgrade notes</h3>
 <ul>
 <li><strong>One-click server update needs <code>openssl</code></strong> on the server: the update now
 requires a valid <code>SHA256SUMS.sig</code>. <code>install.sh</code> checks the signature too
@@ -132,7 +154,7 @@ accepted). Over HTTPS the sign-in must also finish in the same browser.</li>
 </ul>
 <h2 id="0328--2026-11-27">[0.3.28] — 2026-11-27</h2>
 <p>A fix for sealing-key rotation, plus two dependency security updates.</p>
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 <ul>
 <li><strong>Sealing-key rotation now re-seals the audit-sink secret.</strong> Rotation
 (Settings → Security, <code>POST /api/admin/rotate-sealing-key</code>) skipped the
@@ -156,7 +178,7 @@ is low, because the server side does not mask its frames.</li>
 </ul>
 <h2 id="0327--2026-11-22">[0.3.27] — 2026-11-22</h2>
 <p>A status fix for signed-commit verification.</p>
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 <ul>
 <li><strong>An application held on its last verified revision shows its real status.</strong>
 While the branch head is rejected by signed-commit verification, hosts keep
@@ -167,7 +189,7 @@ rejection.</li>
 </ul>
 <h2 id="0326--2026-11-22">[0.3.26] — 2026-11-22</h2>
 <p>A fix for signed-commit verification, plus the hardening guide.</p>
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 <ul>
 <li><strong>Signed-commit verification no longer stops self-heal after a server
 restart.</strong> With <code>-allowed-signers</code>/<code>-gpg-home</code> on, a server that restarted
@@ -202,7 +224,7 @@ than v0.3.25 need one last manual upgrade. (#249)</li>
 </ul>
 <h2 id="0324--2026-11-22">[0.3.24] — 2026-11-22</h2>
 <p>A one-fix release for the approval gate.</p>
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 <ul>
 <li><strong>A commit that changes nothing for a gated app no longer needs approval.</strong>
 An app held at its approved revision (approval gate with self-heal, or a host
@@ -223,7 +245,7 @@ without a second approval. It now waits for approval like a sync, and a sync
 window that blocks manual syncs blocks it too. Upgrade is recommended if you
 use approval gates with cluster apps. (#243)</li>
 </ul>
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 <ul>
 <li><strong>Gated cluster apps self-heal to the approved revision</strong>, as host apps do
 since 0.3.22: drift is restored automatically, a new revision still waits for
@@ -248,7 +270,7 @@ self-heal too; this is now documented. (#243)</li>
 <h2 id="0322--2026-11-21">[0.3.22] — 2026-11-21</h2>
 <p>A small fix release: approval gates and self-heal now work together. No new
 resource kinds or features.</p>
-<h3 id="fixed-6">Fixed</h3>
+<h3 id="fixed-7">Fixed</h3>
 <ul>
 <li><strong>Self-heal works under an approval gate.</strong> An app in a project that requires
 approval, with automated sync and self-heal on, now restores the revision a
@@ -303,7 +325,7 @@ nothing new, or offers the update (one-click when the server has the updater
 configured) — so an operator no longer has to wait out the background poll or
 rely on the passive banner.</li>
 </ul>
-<h3 id="fixed-7">Fixed</h3>
+<h3 id="fixed-8">Fixed</h3>
 <ul>
 <li><strong>Settings were stale right after a form login.</strong> <code>/api/settings</code> is now
 refetched immediately after login (as it already was on a page reload), so the
@@ -383,7 +405,7 @@ trusted network). A server started manually without the token still leaves
 agent — so <code>sha256sum -c</code> can no longer verify a release green while an artifact
 that silently failed to build is simply absent from <code>SHA256SUMS</code>.</li>
 </ul>
-<h3 id="fixed-8">Fixed</h3>
+<h3 id="fixed-9">Fixed</h3>
 <ul>
 <li>The modal/drawer scrim is now a neutral black, so it visibly dims the content
 behind it on the dark theme (it previously matched the dark page background and
@@ -434,7 +456,7 @@ nothing has been written yet; an undeliverable forward returns <code>503</code> 
 <code>Retry-After</code> rather than a hard <code>502</code>.</li>
 <li>HA remains an <strong>Enterprise preview</strong> pending a multi-day two-node soak.</li>
 </ul>
-<h3 id="fixed-9">Fixed</h3>
+<h3 id="fixed-10">Fixed</h3>
 <ul>
 <li>The server <strong>refuses a server-side install from a stale <code>-agent-dist</code></strong>
 (prevents a silent agent downgrade) and warns at startup on a version mismatch.</li>
@@ -475,7 +497,7 @@ package/service/user/group names.</li>
 <code>package</code>/<code>file</code>/<code>service</code>). See <code>docs/WINDOWS.md</code>.</li>
 <li>UI: view and edit a host's admin-assigned targeting labels.</li>
 </ul>
-<h3 id="fixed-10">Fixed</h3>
+<h3 id="fixed-11">Fixed</h3>
 <ul>
 <li>Documentation consistency (pricing/trial wording); self-contained public
 release notes.</li>

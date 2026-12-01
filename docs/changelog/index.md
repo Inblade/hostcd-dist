@@ -3,6 +3,28 @@
 All notable changes to hostcd are documented here. This project uses date-based
 `vMAJOR.MINOR.PATCH` tags; security releases are called out explicitly.
 
+## [0.3.31] — 2026-12-01
+
+Fixes the one-click update for servers that stage agents.
+
+### Fixed
+- **One-click update no longer fails on the agent manifest signature.** Since
+  releases are signed offline (0.3.29), `agent-manifest.json.sig` is not
+  listed in `SHA256SUMS`, and the installer stopped with "no checksum for
+  agent-manifest.json.sig". The installer now checks that signature directly
+  with the offline release key, the same key the agents trust.
+- **A failed update no longer leaves a half-updated server.** The installer
+  replaced the server binary and then staged the agents one file at a time, so
+  a failure left a new binary waiting for a restart next to a mixed agent
+  directory that the server refused to use. It now downloads and verifies the
+  whole agent set first, installs the server, and only then swaps the agent
+  directory. Any failure leaves the running server and its agents as they were.
+
+### Upgrade notes
+- Servers with `-agent-dist` that tried a one-click update to 0.3.29 or 0.3.30
+  may be in that half-updated state: `GET /api/agent-release` reports that the
+  manifest signature does not verify. Updating to 0.3.31 repairs it.
+
 ## [0.3.30] — 2026-12-01
 
 Makes one-click updates complete and easier to notice.
