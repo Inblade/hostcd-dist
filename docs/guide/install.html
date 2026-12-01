@@ -40,6 +40,23 @@
 </code></pre>
 <p>The installer downloads the signed binary, <strong>verifies it</strong> against the release <code>SHA256SUMS</code> (and cosign provenance when cosign is installed), installs the <code>hostcd-server</code> systemd unit, and generates <code>/etc/hostcd/server.env</code> with a random admin password and a shared agent-enrolment token. By default the server listens on <code>127.0.0.1:8080</code> — put TLS or a reverse proxy in front, or pass <code>-tls-cert</code>/<code>-tls-key</code>, before exposing it.</p>
 <p>Open the UI and sign in as <code>admin</code> with the generated password (read it from <code>/etc/hostcd/server.env</code>).</p>
+<h3 id="verify-the-installer-before-running-it">Verify the installer before running it</h3>
+<p><code>curl | sh</code> trusts the download. To check <code>install.sh</code> first, verify it against the offline release key. The maintainer signs each release's <code>SHA256SUMS</code> with that key outside GitHub, so this check holds even if the repository, its CI or a token were compromised. It needs only OpenSSL 3:</p>
+<pre><code class="language-sh">HOSTCD_VERSION=v0.3.32   # the release to install (pinned to the latest on hostcd.dev)
+B=https://github.com/Inblade/hostcd-dist/releases/download/$HOSTCD_VERSION
+curl -fsSLO &quot;$B/install.sh&quot; -fsSLO &quot;$B/SHA256SUMS&quot; -fsSLO &quot;$B/SHA256SUMS.sig&quot;
+cat &gt; hostcd-release.pem &lt;&lt;'EOF'
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAcMLwwVoobSQFWTG77NbPYyL7EzheqN7OyuExOKsW1SY=
+-----END PUBLIC KEY-----
+EOF
+{ printf 'hostcd-release-sums-v1\n'; cat SHA256SUMS; } &gt; sums.msg
+base64 -d &lt; SHA256SUMS.sig &gt; sums.sig
+openssl pkeyutl -verify -pubin -inkey hostcd-release.pem -rawin -in sums.msg -sigfile sums.sig
+grep ' install.sh$' SHA256SUMS | sha256sum -c -
+sudo env HOSTCD_RELEASE_BASE=&quot;$B&quot; sh install.sh server
+</code></pre>
+<p>Expect <code>Signature Verified Successfully</code> and <code>install.sh: OK</code>; stop if either is missing. The same key is compiled into every agent, and the installer then verifies each binary it downloads against this same signed <code>SHA256SUMS</code>. Use <code>agent &lt;URL&gt; &lt;TOKEN&gt;</code> instead of <code>server</code> to enrol a host the same way.</p>
 <h2 id="enrol-a-host">Enrol a host</h2>
 <p>The simplest path is <strong>Add host → Install over SSH</strong> from the UI: the server installs the agent over SSH and mints a per-host token automatically. To install by hand on the host instead:</p>
 <pre><code class="language-sh">curl -fsSL https://github.com/Inblade/hostcd-dist/releases/latest/download/install.sh \
