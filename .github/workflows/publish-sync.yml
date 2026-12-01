@@ -22,6 +22,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: read # see the pull_request run of site-consistency before merging
 
 concurrency:
   group: publish-sync-${{ github.ref }}
@@ -44,6 +45,20 @@ jobs:
               --title "docs: sync hostcd.dev for ${ver}" \
               --body "Automated documentation sync for ${ver}, opened by the publish-sync workflow (the core release only pushes the branch)."
           fi
+          # Let the PR's own pull_request run of site-consistency start and
+          # finish first. Its job-level `if` skips it for docs/sync-* (the push
+          # run already provides the check), but only if the run gets that far:
+          # merging within seconds removes the PR's merge ref while GitHub is
+          # still creating the run, and it then fails with zero jobs — a red run
+          # on every release (#77). Bounded: never blocks the merge for long.
+          sha="$(git ls-remote "https://github.com/${GH_REPO}.git" "refs/heads/${BR}" | cut -f1)"
+          for i in $(seq 1 24); do
+            st="$(gh run list --workflow site-consistency.yml --event pull_request --commit "$sha" \
+              --json status --jq '.[0].status // ""' 2>/dev/null || true)"
+            [ "$st" = completed ] && break
+            sleep 5
+          done
+          echo "pull_request run of site-consistency: ${st:-not created}"
           # Arm auto-merge; GitHub lands it once the required site-consistency
           # check (running on this same push) is green. GitHub refuses to ARM
           # auto-merge when nothing is pending any more ("Pull request is in
