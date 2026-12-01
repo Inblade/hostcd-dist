@@ -3,6 +3,45 @@
 All notable changes to hostcd are documented here. This project uses date-based
 `vMAJOR.MINOR.PATCH` tags; security releases are called out explicitly.
 
+## [0.3.30] — 2026-12-01
+
+Makes one-click updates complete and easier to notice.
+
+### Added
+- **Update prompt.** When a newer release is out, admins see an "Update
+  available" dialog with **Update** and **Cancel**. Update runs the one-click
+  update when it is set up, or shows the command to run on the server. The
+  dialog appears at most 3 times per release and at most once a day, then
+  stops; the banner and Settings still offer the update. The count is kept on
+  the server per admin, so it holds across browsers. Viewers and read-only
+  servers are never prompted.
+
+### Fixed
+- **One-click update now refreshes the agent directory.** The updater ran the
+  installer without the `-agent-dist` settings, so the server moved to the new
+  release while the staged agents and their signed manifest stayed on the old
+  one, and hosts were not offered the upgrade. The installer now reads
+  `HOSTCD_AGENT_DIST` and `HOSTCD_AGENT_DIST_PLATFORMS` back from
+  `/etc/hostcd/server.env` and keeps the platform list there.
+- **The installer can stage the Windows agent.** `HOSTCD_AGENT_DIST_PLATFORMS`
+  with `windows-amd64` failed, because the release publishes the file as
+  `.exe`. The installer now verifies the `.exe` and stages it under the name
+  the server serves.
+
+### Tests
+- Every API route must be classified as readable, blocked or separately
+  authenticated on a `-read-only` server; a new route without a decision fails
+  the build.
+- Secret values planted in every sealed field, a webhook, a password, a host
+  token and a Kubernetes Secret must never come back through any GET route,
+  the state files or the server log.
+
+### Upgrade notes
+- An existing one-click setup picks up the agent-directory fix on its first
+  update. If you stage agents with `-agent-dist` but set the path only in the
+  unit, add `HOSTCD_AGENT_DIST` (and `HOSTCD_AGENT_DIST_PLATFORMS` for
+  Windows) to `/etc/hostcd/server.env`.
+
 ## [0.3.29] — 2026-11-30
 
 A security release. The fixes come from a white-box review of the server,
