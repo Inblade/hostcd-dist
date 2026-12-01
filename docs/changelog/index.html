@@ -33,9 +33,39 @@
 <h1 id="changelog">Changelog</h1>
 <p>All notable changes to hostcd are documented here. This project uses date-based
 <code>vMAJOR.MINOR.PATCH</code> tags; security releases are called out explicitly.</p>
+<h2 id="0332--2026-12-01">[0.3.32] — 2026-12-01</h2>
+<p>Upgrade every agent in one step, add hosts from your SSH config, and check the
+installer before running it.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong>Upgrade all agents.</strong> The Hosts page has an &quot;Upgrade all agents&quot; button.
+One host goes first as a canary; when it reports the new version, the rest
+follow in batches of 5. The first failure, or a host with no result within
+20 minutes, stops the rollout and leaves the remaining hosts alone. Hosts
+that cannot be upgraded (frozen, offline, no agent staged for their
+platform) are skipped and the reason is shown. Each agent still verifies the
+signed release and restores its previous binary if the new one cannot reach
+the server.</li>
+<li><strong>Automatic agent upgrades (off by default).</strong> With the option on, the server
+starts the same rollout by itself when a new agent release is staged, for
+example after a one-click server update. Each release is tried once; a
+stopped rollout waits for an admin.</li>
+<li><strong>Import hosts from <code>~/.ssh/config</code>.</strong> Hosts → Import reads an SSH client
+config (or an Ansible inventory) and adds each <code>Host</code> as a pending host with
+the address, user and port ssh would use. Key files, jump hosts, <code>Match</code> and
+<code>Include</code> are not imported; the dialog lists them. Also available as
+<code>POST /api/hosts/import?format=ssh-config</code>.</li>
+<li><strong>Verify the installer yourself.</strong> The install guide shows how to check
+<code>install.sh</code> against the offline release key with OpenSSL before running it.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>The inventory import examples in <code>docs/MIGRATION.md</code> sent a content type the
+API rejects; they now send <code>application/json</code>.</li>
+</ul>
 <h2 id="0331--2026-12-01">[0.3.31] — 2026-12-01</h2>
 <p>Fixes the one-click update for servers that stage agents.</p>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed-1">Fixed</h3>
 <ul>
 <li><strong>One-click update no longer fails on the agent manifest signature.</strong> Since
 releases are signed offline (0.3.29), <code>agent-manifest.json.sig</code> is not
@@ -57,7 +87,7 @@ manifest signature does not verify. Updating to 0.3.31 repairs it.</li>
 </ul>
 <h2 id="0330--2026-12-01">[0.3.30] — 2026-12-01</h2>
 <p>Makes one-click updates complete and easier to notice.</p>
-<h3 id="added">Added</h3>
+<h3 id="added-1">Added</h3>
 <ul>
 <li><strong>Update prompt.</strong> When a newer release is out, admins see an &quot;Update
 available&quot; dialog with <strong>Update</strong> and <strong>Cancel</strong>. Update runs the one-click
@@ -67,7 +97,7 @@ stops; the banner and Settings still offer the update. The count is kept on
 the server per admin, so it holds across browsers. Viewers and read-only
 servers are never prompted.</li>
 </ul>
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 <ul>
 <li><strong>One-click update now refreshes the agent directory.</strong> The updater ran the
 installer without the <code>-agent-dist</code> settings, so the server moved to the new
@@ -154,7 +184,7 @@ accepted). Over HTTPS the sign-in must also finish in the same browser.</li>
 </ul>
 <h2 id="0328--2026-11-27">[0.3.28] — 2026-11-27</h2>
 <p>A fix for sealing-key rotation, plus two dependency security updates.</p>
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 <ul>
 <li><strong>Sealing-key rotation now re-seals the audit-sink secret.</strong> Rotation
 (Settings → Security, <code>POST /api/admin/rotate-sealing-key</code>) skipped the
@@ -178,7 +208,7 @@ is low, because the server side does not mask its frames.</li>
 </ul>
 <h2 id="0327--2026-11-22">[0.3.27] — 2026-11-22</h2>
 <p>A status fix for signed-commit verification.</p>
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 <ul>
 <li><strong>An application held on its last verified revision shows its real status.</strong>
 While the branch head is rejected by signed-commit verification, hosts keep
@@ -189,7 +219,7 @@ rejection.</li>
 </ul>
 <h2 id="0326--2026-11-22">[0.3.26] — 2026-11-22</h2>
 <p>A fix for signed-commit verification, plus the hardening guide.</p>
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 <ul>
 <li><strong>Signed-commit verification no longer stops self-heal after a server
 restart.</strong> With <code>-allowed-signers</code>/<code>-gpg-home</code> on, a server that restarted
@@ -208,7 +238,7 @@ release pipeline now holds one private key (the agent-update signing key).</li>
 </ul>
 <h2 id="0325--2026-11-22">[0.3.25] — 2026-11-22</h2>
 <p>Agents upgrade themselves — Linux and Windows — with no SSH or RDP.</p>
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 <ul>
 <li><strong>Agent self-upgrade over the pull channel.</strong> An admin clicks <strong>Upgrade agent
 to vX</strong> on a host (or <code>POST /api/hosts/{name}/agent-upgrade</code>); the agent
@@ -224,7 +254,7 @@ than v0.3.25 need one last manual upgrade. (#249)</li>
 </ul>
 <h2 id="0324--2026-11-22">[0.3.24] — 2026-11-22</h2>
 <p>A one-fix release for the approval gate.</p>
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 <ul>
 <li><strong>A commit that changes nothing for a gated app no longer needs approval.</strong>
 An app held at its approved revision (approval gate with self-heal, or a host
@@ -245,7 +275,7 @@ without a second approval. It now waits for approval like a sync, and a sync
 window that blocks manual syncs blocks it too. Upgrade is recommended if you
 use approval gates with cluster apps. (#243)</li>
 </ul>
-<h3 id="fixed-6">Fixed</h3>
+<h3 id="fixed-7">Fixed</h3>
 <ul>
 <li><strong>Gated cluster apps self-heal to the approved revision</strong>, as host apps do
 since 0.3.22: drift is restored automatically, a new revision still waits for
@@ -270,7 +300,7 @@ self-heal too; this is now documented. (#243)</li>
 <h2 id="0322--2026-11-21">[0.3.22] — 2026-11-21</h2>
 <p>A small fix release: approval gates and self-heal now work together. No new
 resource kinds or features.</p>
-<h3 id="fixed-7">Fixed</h3>
+<h3 id="fixed-8">Fixed</h3>
 <ul>
 <li><strong>Self-heal works under an approval gate.</strong> An app in a project that requires
 approval, with automated sync and self-heal on, now restores the revision a
@@ -317,7 +347,7 @@ two days and on each release tag; the port-forward proxy moved off the deprecate
 <h2 id="0320--2026-11-12">[0.3.20] — 2026-11-12</h2>
 <p>A small maintenance release: the fixes accumulated since v0.3.19, no new resource
 kinds or features.</p>
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 <ul>
 <li><strong>&quot;Check for updates&quot; button</strong> in Settings → Software updates. It forces a fresh
 check against the release channel and shows &quot;You're up to date&quot; when there is
@@ -325,7 +355,7 @@ nothing new, or offers the update (one-click when the server has the updater
 configured) — so an operator no longer has to wait out the background poll or
 rely on the passive banner.</li>
 </ul>
-<h3 id="fixed-8">Fixed</h3>
+<h3 id="fixed-9">Fixed</h3>
 <ul>
 <li><strong>Settings were stale right after a form login.</strong> <code>/api/settings</code> is now
 refetched immediately after login (as it already was on a page reload), so the
@@ -359,7 +389,7 @@ just the synthetic CI drill.</li>
 </li>
 </ul>
 <h2 id="0319--2026-11-11">[0.3.19] — 2026-11-11</h2>
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 <ul>
 <li><strong><code>nvidia_gpu</code> resource kind</strong> — converge a GPU bare-metal host to the full
 NVIDIA monitoring stack from Git in one declaration: the datacenter driver
@@ -381,7 +411,7 @@ version on the landing and README is bumped on every release, so neither drifts
 from the shipped version again.</li>
 </ul>
 <h2 id="0318--2026-11-11">[0.3.18] — 2026-11-11</h2>
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 <ul>
 <li><strong>Read-only mode</strong> (<code>-read-only</code>) — the server refuses every mutating request
 with a clean JSON <code>403</code> and advertises <code>readOnly:true</code> in the session, while the
@@ -405,7 +435,7 @@ trusted network). A server started manually without the token still leaves
 agent — so <code>sha256sum -c</code> can no longer verify a release green while an artifact
 that silently failed to build is simply absent from <code>SHA256SUMS</code>.</li>
 </ul>
-<h3 id="fixed-9">Fixed</h3>
+<h3 id="fixed-10">Fixed</h3>
 <ul>
 <li>The modal/drawer scrim is now a neutral black, so it visibly dims the content
 behind it on the dark theme (it previously matched the dark page background and
@@ -420,7 +450,7 @@ runbook for moving an SSH-less Windows agent to a per-host token; a top-level
 (approval gates / notifications / audit export are Team, not Enterprise).</li>
 </ul>
 <h2 id="0317--2026-11-10">[0.3.17] — 2026-11-10</h2>
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 <ul>
 <li><strong>Mint a per-host agent token for an existing host</strong> — <code>POST /api/hosts/{name}/token</code>
 (admin-only, audited). Per-host tokens were previously minted only by
@@ -456,12 +486,12 @@ nothing has been written yet; an undeliverable forward returns <code>503</code> 
 <code>Retry-After</code> rather than a hard <code>502</code>.</li>
 <li>HA remains an <strong>Enterprise preview</strong> pending a multi-day two-node soak.</li>
 </ul>
-<h3 id="fixed-10">Fixed</h3>
+<h3 id="fixed-11">Fixed</h3>
 <ul>
 <li>The server <strong>refuses a server-side install from a stale <code>-agent-dist</code></strong>
 (prevents a silent agent downgrade) and warns at startup on a version mismatch.</li>
 </ul>
-<h3 id="added-6">Added</h3>
+<h3 id="added-7">Added</h3>
 <ul>
 <li><code>deploy/install.sh</code> can <strong>auto-populate <code>-agent-dist</code></strong> with cosign/SHA256SUMS-
 verified agents in lockstep with the server version (opt-in via
@@ -491,13 +521,13 @@ scoped viewers.</li>
 package/service/user/group names.</li>
 <li>Desktop: <code>tokio</code> → 1.54.1; <code>cargo-audit</code> now runs in required CI.</li>
 </ul>
-<h3 id="added-7">Added</h3>
+<h3 id="added-8">Added</h3>
 <ul>
 <li>Windows agent <code>hostcd-agent-windows-amd64.exe</code> published in releases (late beta;
 <code>package</code>/<code>file</code>/<code>service</code>). See <code>docs/WINDOWS.md</code>.</li>
 <li>UI: view and edit a host's admin-assigned targeting labels.</li>
 </ul>
-<h3 id="fixed-11">Fixed</h3>
+<h3 id="fixed-12">Fixed</h3>
 <ul>
 <li>Documentation consistency (pricing/trial wording); self-contained public
 release notes.</li>

@@ -3,6 +3,36 @@
 All notable changes to hostcd are documented here. This project uses date-based
 `vMAJOR.MINOR.PATCH` tags; security releases are called out explicitly.
 
+## [0.3.32] — 2026-12-01
+
+Upgrade every agent in one step, add hosts from your SSH config, and check the
+installer before running it.
+
+### Added
+- **Upgrade all agents.** The Hosts page has an "Upgrade all agents" button.
+  One host goes first as a canary; when it reports the new version, the rest
+  follow in batches of 5. The first failure, or a host with no result within
+  20 minutes, stops the rollout and leaves the remaining hosts alone. Hosts
+  that cannot be upgraded (frozen, offline, no agent staged for their
+  platform) are skipped and the reason is shown. Each agent still verifies the
+  signed release and restores its previous binary if the new one cannot reach
+  the server.
+- **Automatic agent upgrades (off by default).** With the option on, the server
+  starts the same rollout by itself when a new agent release is staged, for
+  example after a one-click server update. Each release is tried once; a
+  stopped rollout waits for an admin.
+- **Import hosts from `~/.ssh/config`.** Hosts → Import reads an SSH client
+  config (or an Ansible inventory) and adds each `Host` as a pending host with
+  the address, user and port ssh would use. Key files, jump hosts, `Match` and
+  `Include` are not imported; the dialog lists them. Also available as
+  `POST /api/hosts/import?format=ssh-config`.
+- **Verify the installer yourself.** The install guide shows how to check
+  `install.sh` against the offline release key with OpenSSL before running it.
+
+### Fixed
+- The inventory import examples in `docs/MIGRATION.md` sent a content type the
+  API rejects; they now send `application/json`.
+
 ## [0.3.31] — 2026-12-01
 
 Fixes the one-click update for servers that stage agents.
