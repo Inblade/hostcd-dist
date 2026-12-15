@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nix, Ansible, or continuous reconciliation for mutable Linux hosts — hostcd</title>
-<meta name="description" content="An honest comparison of scheduled Ansible, NixOS and continuous reconciliation for teams operating existing mutable Linux hosts.">
+<title>HostCD and the Nix question - hostcd</title>
+<meta name="description" content="A corrected comparison of HostCD with Ansible, Nix and NixOS for long-lived mutable Linux hosts.">
 <link rel="canonical" href="https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="hostcd">
-<meta property="og:title" content="Nix, Ansible, or continuous reconciliation for mutable Linux hosts">
-<meta property="og:description" content="The tools start from different assumptions about the machine. The practical choice depends on which assumption your infrastructure can accept.">
+<meta property="og:title" content="HostCD and the Nix question">
+<meta property="og:description" content="Where HostCD fits next to Ansible, Nix and NixOS, and where it does not.">
 <meta property="og:url" content="https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Nix, Ansible, or continuous reconciliation?">
-<meta name="twitter:description" content="A practical comparison for teams operating existing mutable Linux hosts.">
+<meta name="twitter:title" content="HostCD and the Nix question">
+<meta name="twitter:description" content="A corrected comparison for long-lived mutable Linux hosts.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2317191f'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='7'%20fill='%23d8530c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/assets/docs.css">
@@ -21,10 +21,10 @@
 {
   "@context": "https://schema.org",
   "@type": "Article",
-  "headline": "Nix, Ansible, or continuous reconciliation for mutable Linux hosts",
-  "description": "An honest comparison of scheduled Ansible, NixOS and continuous reconciliation for teams operating existing mutable Linux hosts.",
+  "headline": "HostCD and the Nix question",
+  "description": "A corrected comparison of HostCD with Ansible, Nix and NixOS for long-lived mutable Linux hosts.",
   "datePublished": "2026-12-10",
-  "dateModified": "2026-12-10",
+  "dateModified": "2026-12-15",
   "author": {"@type": "Person", "name": "Danylo Kochetov", "url": "https://www.linkedin.com/in/dkocheto"},
   "publisher": {"@type": "Organization", "name": "hostcd", "url": "https://hostcd.dev/"},
   "mainEntityOfPage": {"@type": "WebPage", "@id": "https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/"}
@@ -33,12 +33,8 @@
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7e4e2eb4b4164e1ba5f8d4ea0212b83e"}'></script>
 <script defer src="/assets/consent.js"></script>
 <style>
-  .comparison{width:100%;border-collapse:collapse;margin:1.4em 0 2em;font-size:15px}
-  .comparison th,.comparison td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}
-  .comparison th{background:var(--surface);font-weight:700}
-  .comparison-wrap{overflow-x:auto}
-  .boundary{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px 18px;margin:1.4em 0}
-  .boundary p:first-child{margin-top:0}.boundary p:last-child{margin-bottom:0}
+  .revision-note{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px 18px;margin:1.6em 0}
+  .revision-note p:first-child{margin-top:0}.revision-note p:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -51,122 +47,54 @@
   </nav>
 </header>
 <main class="content" style="max-width:780px;margin:0 auto;padding:40px 22px 64px">
-  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">From the engineering log · December 10, 2026</p>
-  <h1>Nix, Ansible, or continuous reconciliation for mutable Linux hosts</h1>
+  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">From the engineering log · Updated December 15, 2026</p>
+  <h1>HostCD and the Nix question</h1>
   <p class="muted">By Danylo Kochetov</p>
 
-  <p>I expected the first objection to HostCD to be about installing an agent with elevated privileges.</p>
-  <p>Instead, one of the first questions I received was simpler:</p>
-  <blockquote>Why are you not comparing it to Nix?</blockquote>
-  <p>It was a fair question. I had described HostCD as a Git-based control loop for mutable hosts and compared it mostly with scheduled Ansible runs. That framing left out the strongest declarative answer available: change the operating model itself.</p>
-  <p>The useful comparison is not which tool is better. These tools start from different assumptions about the machine.</p>
-  <p>Ansible automates changes on an existing system. NixOS builds the system from a declarative configuration. Continuous reconciliation keeps checking selected parts of an existing system and brings them back to a reviewed desired state.</p>
-  <p>The right choice depends less on feature lists than on which assumption your infrastructure can accept.</p>
+  <p>I gave a bad answer to a good question about HostCD. Someone asked why I wasn't comparing it with Nix. I replied that some fleets can't migrate to NixOS. Well, they don't have to. Nix runs on Ubuntu, Debian, RHEL, etc. I should have made that distinction in the first post.</p>
 
-  <h2>The three operating models</h2>
+  <p>Here's the problem I'm working on. Suppose you have an Ubuntu VM, three years old, managed with Ansible. At 2am a service breaks. Somebody logs in, edits its config and restarts it. Service recovered. Updating the playbook is now on somebody's list, behind dealing with the rest of the incident. Until that update happens, Git and the VM disagree.</p>
 
-  <h3>Ansible: run an automation process</h3>
-  <p>Ansible is agentless. A control node connects to managed machines, usually over SSH, and executes modules that inspect or change them.</p>
-  <p>That model is extremely useful. It works with existing Linux distributions, covers a broad range of infrastructure tasks and does not require a long-running management agent on every host.</p>
-  <p>A playbook can be idempotent, but the execution is still an event. Someone or something runs it. It finishes. The host then continues to exist and can change before the next run.</p>
-  <p>Scheduled execution reduces that interval. So does running:</p>
+  <p>I want a record of that disagreement. Which file, against which commit, first observed when? And if something tried to put the old config back, did it succeed? Those are the questions behind HostCD. I am assuming the machine stays mutable, with its native packages and systemd services. That's a constraint of the project.</p>
+
+  <p>Ansible can handle the correction already. For detection, you can schedule:</p>
   <pre><code>ansible-playbook site.yml --check --diff</code></pre>
-  <p>This is a legitimate drift-detection approach. Ansible's documentation is also clear about its boundary: check mode is a simulation, module support varies, and modules that do not support it may report nothing. Diff mode only produces useful before-and-after data for modules that implement it.</p>
-  <p>For many teams, scheduled check mode is enough. If the fleet is small, changes are rare and another scheduled run is acceptable, adding a new control plane would be unnecessary.</p>
+  <p>Depending on the modules, you'll get a useful account of what would change. Check mode is a simulation, though, and module support matters; you can't assume every task produces a diff. The other limit is simply the schedule. Six hours between runs means you might miss an edit for six hours. Five minutes between runs means you're operating a much more frequent Ansible job.</p>
 
-  <h3>NixOS: change what the machine is</h3>
-  <p>NixOS takes a stronger position. The system configuration is declarative, rebuilding creates a new generation, switching can be atomic, and previous generations support rollback.</p>
-  <p>This is not merely a better configuration-management loop around the same machine. It changes the machine's operating model.</p>
-  <p>That is precisely why it is compelling. Configuration becomes reproducible. Rollback is a property of the system, rather than a collection of reverse tasks that someone remembered to write.</p>
-  <p>If I were designing a new homogeneous Linux estate and the organization could adopt NixOS, I would evaluate it seriously before installing another reconciliation agent.</p>
-  <p>The difficult part is rarely the technical demonstration. The difficult part is migration.</p>
-  <p>A company may have years of Debian or RHEL assumptions embedded in its images, package repositories, support contracts, operational runbooks and staff experience. A vendor appliance may only support a named distribution. A customer may own the operating system and refuse a replacement. A Windows server cannot become NixOS because the configuration model is attractive.</p>
-  <p>In those environments, moving to an immutable or declarative operating system may be correct architecture and still not be an available project.</p>
+  <p>I'd be quite happy to hear that the five-minute job works fine for you. Then you've solved this without my agent. I need to understand where that arrangement becomes inconvenient before I can make a case for adding anything.</p>
 
-  <h3>Continuous reconciliation: keep checking the machine you already have</h3>
-  <p>HostCD starts from the least elegant assumption: the fleet already exists and remains mutable.</p>
-  <p>It may contain Ubuntu, Debian, Rocky Linux, RHEL-family systems and Windows Server. Operators still use the native package manager and service manager. Incidents still produce emergency changes. Some of those changes never make it back into automation.</p>
-  <p>In HostCD, an agent pulls reviewed desired state from a control plane, compares it with local state, reports drift and can apply the approved state when policy allows. The agent initiates the connection, so normal operation does not require inbound SSH to every managed host.</p>
-  <p>This provides a persistent control loop, but it does not turn a mutable distribution into NixOS. It does not create atomic operating-system generations. Reapplying a declared file or service state is not the same as rolling back an entire system generation.</p>
-  <p>That distinction matters.</p>
+  <p>As for Nix: yes, keep Ubuntu and use Nix for packages. Use Home Manager for user environments where it helps. Getting reproducible packages onto the machine is worthwhile. It just doesn't, on its own, create the reporting workflow I described above for native services, local users and files in <code>/etc</code>. You can put that workflow together around Nix. I shouldn't have skipped that possibility by jumping straight to an OS migration.</p>
 
-  <h2>A practical comparison</h2>
-  <div class="comparison-wrap">
-    <table class="comparison">
-      <thead><tr><th>Question</th><th>Ansible</th><th>NixOS or immutable image</th><th>Continuous reconciliation</th></tr></thead>
-      <tbody>
-        <tr><td>Works with an existing mutable distribution?</td><td>Yes</td><td>Usually requires migration or rebuilding the image</td><td>Yes</td></tr>
-        <tr><td>Primary model</td><td>Execute automation from a control node</td><td>Build and activate a declarative system</td><td>Continuously compare selected state and reconcile it</td></tr>
-        <tr><td>Long-running management agent</td><td>No</td><td>The operating system implements the model</td><td>Yes</td></tr>
-        <tr><td>Typical connection model</td><td>Control node connects to targets</td><td>Build and deployment workflow varies</td><td>Agent connects outbound to the control plane</td></tr>
-        <tr><td>Drift between runs</td><td>Detected on the next execution</td><td>Reduced by changing the system model</td><td>Detected by the reconciliation loop</td></tr>
-        <tr><td>Rollback model</td><td>Depends on the playbook and resource</td><td>Previous system generations or image rollback</td><td>Reapply reviewed desired state for supported resources</td></tr>
-        <tr><td>Breadth</td><td>Broad automation and orchestration ecosystem</td><td>Whole-system declarative model</td><td>Deliberately bounded host resources</td></tr>
-        <tr><td>Main adoption cost</td><td>Playbooks, inventory and access</td><td>Operating-system and workflow migration</td><td>Agent, control plane and a new trust boundary</td></tr>
-      </tbody>
-    </table>
+  <p>NixOS would change the comparison quite a lot. There you're declaring the system, rebuilding it into a generation, and retaining earlier generations to roll back to. HostCD reapplying a file declaration is a much weaker operation. For a new fleet, with a team prepared to run NixOS, I'd investigate that before installing HostCD.</p>
+
+  <p>The less convenient case is a VM owned by a customer, or RHEL required by a vendor's support agreement, or an established setup tied to distro repositories and procedures. You can propose a different OS. Whether you can actually put it into production is another matter. Those are the hosts I had in mind when I gave that incomplete answer.</p>
+
+  <p>Mechanically, HostCD is fairly small in scope: desired state in Git, an agent connecting outbound to a control plane, local comparisons, results sent back. Packages, services, files, users. It repeats the checks and keeps their results. Reconciliation can be enabled, but reporting a difference doesn't have to mean undoing it.</p>
+
+  <p>The emergency edit is a good reason for that distinction. Maybe the config in Git caused the outage. You really don't want an agent restoring it while someone is trying to get the service back. What I'd like here is an exception that expires: leave this file alone until 4am, then resume normal checking. HostCD doesn't yet have a good version of that. It is still a gap.</p>
+
+  <p>There's a price for doing any of this with a privileged agent. The token and the control plane become things you must protect, along with Git and the release artifacts. Compromise the control plane and you could damage a whole fleet. Outbound connections avoid an inbound SSH requirement; they don't remove the agent's power to change the host. Nor do they remove the work of running a control plane: upgrades, backups, monitoring and finding out why an agent stopped reporting. Resource behaviour across distributions needs attention too.</p>
+
+  <p>Also, a green result covers what you declared. It can't tell you the rest of the machine is correct, and repeated checking isn't instantaneous checking.</p>
+
+  <p>You could provision with images or Ansible, keep Ansible for orchestration, use Nix for some environments, and have HostCD watch selected resources. I wouldn't prescribe that combination. Four tools is a lot to maintain. There has to be a useful result from the extra checks, something somebody will read and act on.</p>
+
+  <p>For now I'm asking people to try a much smaller exercise. Disposable VM. Declare one package, service or file. Change it manually. Look at what HostCD reports, and tell me what you expected that you couldn't find. Try optional reconciliation and look at the result. If your existing automation makes the exercise redundant, I'd like to know how you've arranged it.</p>
+
+  <p>That's the feedback I'm after from people running long-lived Linux hosts: when an incident leaves a manual edit behind, how does it get discovered and dealt with? A cron job and a report that people actually use would be a perfectly interesting answer.</p>
+
+  <div class="revision-note">
+    <p><strong>Revision note:</strong> I leaned too heavily on AI to turn my notes into the first article. The technical opinions were mine; the prose didn't sound like me. The Nix/NixOS distinction also needed correcting.</p>
   </div>
-  <p>The table does not produce a universal winner. It exposes the cost each model asks you to accept.</p>
-
-  <h2>When Ansible is enough</h2>
-  <p>I would stay with Ansible when:</p>
-  <ul>
-    <li>periodic convergence meets the operational requirement;</li>
-    <li>the fleet already has reliable scheduling, reporting and ownership;</li>
-    <li>operators can tolerate the interval between runs;</li>
-    <li>check mode covers the resources that matter;</li>
-    <li>adding another agent and control plane would create more operational work than it removes.</li>
-  </ul>
-  <p>The right response to a small gap is not always another product.</p>
-  <p>There is also a simple hybrid that deserves more respect: run a focused Ansible check job more frequently, export the results into the monitoring system and alert on meaningful changes. It may not provide the same interaction model, but it uses tools the team already understands.</p>
-
-  <h2>When NixOS or immutable images are the stronger answer</h2>
-  <p>I would choose the stronger system model when:</p>
-  <ul>
-    <li>the fleet is new or can be rebuilt gradually;</li>
-    <li>reproducibility and rollback matter more than preserving current distribution conventions;</li>
-    <li>the team is willing to learn and operate the new build model;</li>
-    <li>application and compliance requirements allow it;</li>
-    <li>treating servers as replaceable artifacts is realistic rather than aspirational.</li>
-  </ul>
-  <p>If the organization can remove mutable-host drift by removing the mutable-host model, installing a reconciliation layer may only preserve a legacy assumption.</p>
-
-  <h2>When continuous reconciliation earns a place</h2>
-  <p>The model becomes interesting when the fleet cannot be replaced but the interval between automation runs has become operationally expensive.</p>
-  <p>Examples include:</p>
-  <ul>
-    <li>customer-owned VMs where the distribution cannot be changed;</li>
-    <li>mixed Linux fleets with existing package and support requirements;</li>
-    <li>edge or branch systems that initiate outbound connections but cannot accept inbound administration;</li>
-    <li>long-lived servers where incident changes often outlive the incident;</li>
-    <li>small operations teams that need a current view of declared host state without running a full playbook against every machine.</li>
-  </ul>
-  <p>Even here, the product has to justify itself. A persistent agent that can modify the host creates a serious trust boundary. The control plane, Git repository, release pipeline and host tokens become security-sensitive. A green dashboard does not compensate for an unclear failure model.</p>
-
-  <h2>Migration does not have to be ideological</h2>
-  <p>The most useful outcome may be a staged model rather than a permanent tool choice.</p>
-  <p>A team can keep Ansible for provisioning, use continuous reconciliation for a small set of high-value resources on existing hosts and move suitable workloads toward immutable images or NixOS over time.</p>
-  <p>The declared surface should remain narrow at first. A service that must stay running, a package that must remain installed or a file whose content must match a reviewed revision is easier to reason about than managing the whole operating system.</p>
-  <p>This also makes removal possible. If the reconciliation layer proves unnecessary, the team can remove the agent without first untangling every provisioning workflow.</p>
-
-  <h2>The boundary I should have explained earlier</h2>
-  <div class="boundary">
-    <p><strong>Ansible asks:</strong> how do I automate changes across my current machines?</p>
-    <p><strong>NixOS asks:</strong> how do I make the whole system declarative and reproducible?</p>
-    <p><strong>HostCD asks:</strong> while these existing machines remain mutable, who is continuously comparing selected state with Git and recording what happened?</p>
-  </div>
-  <p>Nix belongs in this comparison because it challenges the premise of HostCD.</p>
-  <p>Sometimes the answer should be Ansible. Sometimes the answer should be NixOS or an immutable image. HostCD only has a place when continuous evidence and reconciliation are worth the cost of another trusted component.</p>
-  <p>That is the boundary I am testing with the first external pilots.</p>
 
   <h2>References</h2>
   <ul>
-    <li><a href="https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html">Ansible installation and agentless operating model</a></li>
-    <li><a href="https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html">Ansible check mode and diff mode</a></li>
+    <li><a href="https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html">Ansible check and diff modes</a></li>
+    <li><a href="https://nixos.org/download/">Installing Nix</a></li>
     <li><a href="https://nixos.org/manual/nixos/stable/">NixOS manual</a></li>
-    <li><a href="https://nixos.org/guides/how-nix-works/">How Nix works: reproducible configurations and rollback</a></li>
+    <li><a href="/guide/overview.html">HostCD documentation</a></li>
+    <li><a href="https://demo.hostcd.dev/?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=nix_comparison&amp;utm_content=cta" target="_blank" rel="noopener" data-track="live-demo">Read-only demo</a></li>
   </ul>
-  <p>See <a href="/guide/overview.html">how HostCD works</a>, inspect the <a href="https://demo.hostcd.dev/?utm_source=blog&amp;utm_medium=article&amp;utm_campaign=nix_comparison&amp;utm_content=cta" target="_blank" rel="noopener" data-track="live-demo">read-only demo</a>, or write to <a href="mailto:hello@hostcd.dev?subject=HostCD%20technical%20pilot">hello@hostcd.dev</a> if you want to test the boundary on a disposable host.</p>
 </main>
 <footer class="docfoot">
   <span class="brand" style="font-size:16px"><span class="dot"></span>hostcd</span>
