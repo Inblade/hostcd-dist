@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HostCD and the Nix question - hostcd</title>
-<meta name="description" content="A corrected comparison of HostCD with Ansible, Nix and NixOS for long-lived mutable Linux hosts.">
+<meta name="description" content="Why I built HostCD, how I confused Nix with NixOS, and what I want to know after someone edits an nginx config by hand.">
 <link rel="canonical" href="https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="hostcd">
 <meta property="og:title" content="HostCD and the Nix question">
-<meta property="og:description" content="Where HostCD fits next to Ansible, Nix and NixOS, and where it does not.">
+<meta property="og:description" content="Why I built HostCD, how I confused Nix with NixOS, and what I want to know after someone edits an nginx config by hand.">
 <meta property="og:url" content="https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="HostCD and the Nix question">
-<meta name="twitter:description" content="A corrected comparison for long-lived mutable Linux hosts.">
+<meta name="twitter:description" content="Why I built HostCD, how I confused Nix with NixOS, and what I want to know after someone edits an nginx config by hand.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2317191f'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='7'%20fill='%23d8530c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/assets/docs.css">
@@ -22,9 +22,9 @@
   "@context": "https://schema.org",
   "@type": "Article",
   "headline": "HostCD and the Nix question",
-  "description": "A corrected comparison of HostCD with Ansible, Nix and NixOS for long-lived mutable Linux hosts.",
+  "description": "Why I built HostCD, how I confused Nix with NixOS, and what I want to know after someone edits an nginx config by hand.",
   "datePublished": "2026-12-10",
-  "dateModified": "2026-12-15",
+  "dateModified": "2026-12-17",
   "author": {"@type": "Person", "name": "Danylo Kochetov", "url": "https://www.linkedin.com/in/dkocheto"},
   "publisher": {"@type": "Organization", "name": "hostcd", "url": "https://hostcd.dev/"},
   "mainEntityOfPage": {"@type": "WebPage", "@id": "https://hostcd.dev/blog/nix-ansible-continuous-reconciliation/"}
@@ -47,44 +47,26 @@
   </nav>
 </header>
 <main class="content" style="max-width:780px;margin:0 auto;padding:40px 22px 64px">
-  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">From the engineering log · Updated December 15, 2026</p>
+  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">From the engineering log · Updated December 17, 2026</p>
   <h1>HostCD and the Nix question</h1>
   <p class="muted">By Danylo Kochetov</p>
 
-  <p>I gave a bad answer to a good question about HostCD. Someone asked why I wasn't comparing it with Nix. I replied that some fleets can't migrate to NixOS. Well, they don't have to. Nix runs on Ubuntu, Debian, RHEL, etc. I should have made that distinction in the first post.</p>
+  <p>I started working on HostCD because I had a large fleet of bare metal servers to manage. I simply don't like working with Ansible, let alone running things via cron. And since I work with Argo CD, I thought I could write a similar utility for managing virtual machines and bare metal servers. More specifically, for managing their state using code and Git. That's actually how HostCD came about.</p>
 
-  <p>Here's the problem I'm working on. Suppose you have an Ubuntu VM, three years old, managed with Ansible. At 2am a service breaks. Somebody logs in, edits its config and restarts it. Service recovered. Updating the playbook is now on somebody's list, behind dealing with the rest of the incident. Until that update happens, Git and the VM disagree.</p>
+  <p>Of course I can keep my Ansible playbooks in Git too. What I wanted from Argo CD was the bit where I can open it and see what's out of sync. I also wanted to be able to roll back a change. With Ansible and cron I'd have to put the reporting together myself.</p>
 
-  <p>I want a record of that disagreement. Which file, against which commit, first observed when? And if something tried to put the old config back, did it succeed? Those are the questions behind HostCD. I am assuming the machine stays mutable, with its native packages and systemd services. That's a constraint of the project.</p>
+  <p>Then someone on Slack asked me why I wasn't comparing HostCD with Nix. I gave him a whole explanation about why people can't just migrate their servers to NixOS.</p>
 
-  <p>Ansible can handle the correction already. For detection, you can schedule:</p>
-  <pre><code>ansible-playbook site.yml --check --diff</code></pre>
-  <p>Depending on the modules, you'll get a useful account of what would change. Check mode is a simulation, though, and module support matters; you can't assume every task produces a diff. The other limit is simply the schedule. Six hours between runs means you might miss an edit for six hours. Five minutes between runs means you're operating a much more frequent Ansible job.</p>
+  <p>He asked about Nix. I answered a question about NixOS.</p>
 
-  <p>I'd be quite happy to hear that the five-minute job works fine for you. Then you've solved this without my agent. I need to understand where that arrangement becomes inconvenient before I can make a case for adding anything.</p>
+  <p>We got as far as picking an Ubuntu VM for the test. I could have installed Nix on that very same VM.</p>
 
-  <p>As for Nix: yes, keep Ubuntu and use Nix for packages. Use Home Manager for user environments where it helps. Getting reproducible packages onto the machine is worthwhile. It just doesn't, on its own, create the reporting workflow I described above for native services, local users and files in <code>/etc</code>. You can put that workflow together around Nix. I shouldn't have skipped that possibility by jumping straight to an OS migration.</p>
+  <p>Say nginx is already installed on it with apt. I edit <code>/etc/nginx/nginx.conf</code> by hand to get the service back up. Now what? Installing Nix alongside apt won't tell me about that edit. What I'd want to see in HostCD is which version of the file was in Git when the agent first noticed the difference. I'd be quite happy for it to leave the file alone. For all I know, the version in Git is what broke nginx.</p>
 
-  <p>NixOS would change the comparison quite a lot. There you're declaring the system, rebuilding it into a generation, and retaining earlier generations to roll back to. HostCD reapplying a file declaration is a much weaker operation. For a new fleet, with a team prepared to run NixOS, I'd investigate that before installing HostCD.</p>
-
-  <p>The less convenient case is a VM owned by a customer, or RHEL required by a vendor's support agreement, or an established setup tied to distro repositories and procedures. You can propose a different OS. Whether you can actually put it into production is another matter. Those are the hosts I had in mind when I gave that incomplete answer.</p>
-
-  <p>Mechanically, HostCD is fairly small in scope: desired state in Git, an agent connecting outbound to a control plane, local comparisons, results sent back. Packages, services, files, users. It repeats the checks and keeps their results. Reconciliation can be enabled, but reporting a difference doesn't have to mean undoing it.</p>
-
-  <p>The emergency edit is a good reason for that distinction. Maybe the config in Git caused the outage. You really don't want an agent restoring it while someone is trying to get the service back. What I'd like here is an exception that expires: leave this file alone until 4am, then resume normal checking. HostCD doesn't yet have a good version of that. It is still a gap.</p>
-
-  <p>There's a price for doing any of this with a privileged agent. The token and the control plane become things you must protect, along with Git and the release artifacts. Compromise the control plane and you could damage a whole fleet. Outbound connections avoid an inbound SSH requirement; they don't remove the agent's power to change the host. Nor do they remove the work of running a control plane: upgrades, backups, monitoring and finding out why an agent stopped reporting. Resource behaviour across distributions needs attention too.</p>
-
-  <p>Also, a green result covers what you declared. It can't tell you the rest of the machine is correct, and repeated checking isn't instantaneous checking.</p>
-
-  <p>You could provision with images or Ansible, keep Ansible for orchestration, use Nix for some environments, and have HostCD watch selected resources. I wouldn't prescribe that combination. Four tools is a lot to maintain. There has to be a useful result from the extra checks, something somebody will read and act on.</p>
-
-  <p>For now I'm asking people to try a much smaller exercise. Disposable VM. Declare one package, service or file. Change it manually. Look at what HostCD reports, and tell me what you expected that you couldn't find. Try optional reconciliation and look at the result. If your existing automation makes the exercise redundant, I'd like to know how you've arranged it.</p>
-
-  <p>That's the feedback I'm after from people running long-lived Linux hosts: when an incident leaves a manual edit behind, how does it get discovered and dealt with? A cron job and a report that people actually use would be a perfectly interesting answer.</p>
+  <p>Would I bother installing another agent if I already got that information from an Ansible job? Probably not. I use HostCD because I find it convenient. That's about as good an answer as I can give you.</p>
 
   <div class="revision-note">
-    <p><strong>Revision note:</strong> I leaned too heavily on AI to turn my notes into the first article. The technical opinions were mine; the prose didn't sound like me. The Nix/NixOS distinction also needed correcting.</p>
+    <p>I was short on time and relied too much on AI for the first version. Sorry about that. I dictated the part about why I built HostCD and used AI to help rewrite this post.</p>
   </div>
 
   <h2>References</h2>
