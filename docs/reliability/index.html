@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Engineering validation — seven failure scenarios on four real hosts · hostcd</title>
-<meta name="description" content="hostcd's recovery paths tested live: control-plane crash, corrupted state, agent failure, network partition, host reboot and real drift recovery — seven failure scenarios on four real Linux hosts, seven passed.">
+<title>What recovered when I stopped HostCD on a four-host Ubuntu fleet - hostcd</title>
+<meta name="description" content="I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.">
 <link rel="canonical" href="https://hostcd.dev/reliability/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="hostcd">
-<meta property="og:title" content="Engineering validation — seven failure scenarios on four real hosts">
-<meta property="og:description" content="Control-plane crash, corrupted state, agent failure, network partition, reboot and real drift recovery — tested live on four real Linux hosts. Seven passed.">
+<meta property="og:title" content="What recovered when I stopped HostCD on a four-host Ubuntu fleet">
+<meta property="og:description" content="I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.">
 <meta property="og:url" content="https://hostcd.dev/reliability/">
 <meta property="og:image" content="https://hostcd.dev/ui-dark.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,41 +28,32 @@
     <a href="https://github.com/Inblade/hostcd-dist">GitHub ↗</a>
   </nav>
 </header>
-<main class="content" style="max-width:780px;margin:0 auto;padding:40px 22px 64px">
-  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Engineering validation</p>
-  <h1>Seven failure scenarios on four real hosts</h1>
-  <blockquote>hostcd is not a slideware control plane. Its recovery paths are exercised by a live failure-injection drill on real Linux hosts — not simulate mode. This is what that drill is, and what it isn't.</blockquote>
+<main class="content" style="max-width:780px;margin:0 auto;padding:40px 22px 64px;overflow-wrap:anywhere">
+  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Engineering validation · Updated December 20, 2026</p>
+  <h1>What recovered when I stopped HostCD on a four-host Ubuntu fleet</h1>
+  <p>I ran seven checks on October 26, 2026, in Frankfurt. <strong>All seven passed.</strong> The setup had one HostCD server and four disposable Ubuntu 24.04 VMs. I wrote the software and ran the tests myself.</p>
+  <p>The agents ran under systemd and changed packages, files and services on the machines. I enabled automatic sync, self-heal and prune for a single application called <code>base</code>.</p>
 
-  <p>The drill runs against <strong>one control plane and four real Ubuntu 24.04 hosts</strong> (Gcore, Frankfurt-2). The agents apply real packages, files and services — nothing is faked in memory. Each scenario injects a concrete failure and asserts that the fleet recovers to the state declared in Git.</p>
+  <h2>What I checked</h2>
+  <p><strong>1. First sync.</strong> Git specified two packages, <code>htop</code> and <code>chrony</code>, two files in <code>/etc</code> and a running, enabled chrony service. All four hosts came online and reported <code>Synced</code>. The app reported <code>Synced</code> and <code>Healthy</code>.</p>
+  <p><strong>2. Server restart.</strong> I stopped the server through systemd. After a three-second pause I read the first line of the message of the day on one VM. It still matched Git. I restarted the server, found <code>base</code> in the application list and checked that the same VM was online and in sync. The control plane was unavailable during the stop.</p>
+  <p><strong>3. Damaged state.</strong> With the server stopped again, I checked that <code>state.json.bak</code> existed and replaced <code>state.json</code> with invalid JSON. On restart the server recovered <code>base</code> from the local snapshot. Both copies were on the same disk.</p>
+  <p><strong>4. Agent restart.</strong> I stopped an agent, changed the login message and read back my edit. After the agent restarted, the original first line returned. The test had a 90-second timeout. I didn't record how long the repair took.</p>
+  <p><strong>5. Lost connection.</strong> I blocked one VM's outbound connection to the server. HostCD marked it offline. Its login message was intact. When I removed the rule, the VM came back online and in sync. Git stayed unchanged and I left the agent running for the duration of the test.</p>
+  <p><strong>6. VM reboot.</strong> After requesting a reboot I checked that systemd had the agent running again and that the server showed the VM online and in sync.</p>
+  <p><strong>7. Fifty extra files per host.</strong> I pushed the change and requested a refresh. I started timing after that request. About three seconds later all four hosts reported <code>Synced</code>. I checked that one new file existed on one VM. I didn't verify all 200 copies or compare each host's revision with the commit.</p>
 
-  <h2>Results</h2>
-  <table>
-    <thead><tr><th>#</th><th>Scenario</th><th>What was injected → expected recovery</th><th>Result</th></tr></thead>
-    <tbody>
-      <tr><td>S1</td><td>Baseline converges</td><td>Fresh fleet → all four hosts online, app <code>base</code> Synced/Healthy</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S2</td><td>Control-plane crash / restart</td><td>Kill the control plane → hosts hold their config; on restart the apps reload and the fleet reconverges</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S3</td><td>Corrupted state → snapshot recovery</td><td>Corrupt <code>state.json</code> → the server recovers applications from its <code>.bak</code> snapshot</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S4</td><td>Agent crash + drift self-heal</td><td>Kill the agent and hand-edit <code>/etc/motd</code> → on agent restart the managed content is restored</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S5</td><td>Network partition tolerated</td><td>Partition a host → it goes offline on the control plane but keeps its config, then reconnects and re-Syncs after the heal</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S6</td><td>Host reboot auto-recovers</td><td>Reboot a host → systemd restarts the agent; the host comes back online and Synced</td><td><strong>PASS</strong></td></tr>
-      <tr><td>S7</td><td>Load: 50 extra managed files</td><td>Add 50 managed files → the fleet re-Syncs in ~3s with the files present on every host</td><td><strong>PASS</strong></td></tr>
-    </tbody>
-  </table>
-  <p><strong>Result: 7 passed, 0 failed.</strong> The drill also covers load and rolling/HA upgrades. Each scenario and its result are described on this page; the test harness itself currently lives in the core repository, which is not yet public — the source will be published before GA.</p>
-
-  <h2>What this is — and what it isn't</h2>
-  <p>Be clear-eyed about the claim. This is a <strong>point-in-time</strong> chaos run against a <strong>handful</strong> of hosts, authored and run by the maintainer. It is real evidence that the recovery paths work, on real machines, not in a mock. It is <strong>not</strong> a continuously-green CI gate, a large-scale soak test, or third-party validation. Those come with a paying pilot, not a demo.</p>
-
-  <h2>Read the long version</h2>
-  <p>The narrative — how each failure was injected and what survived — is written up here: <a href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf" data-track="medium-reliability">I broke my GitOps control plane on purpose. Here's what survived. ↗</a></p>
+  <h2>What remains open</h2>
+  <p>I'd repeat the network test with Git changes during the outage. I'd also try restoring onto a fresh disk. This run covered a single server in one region, with no standby to take over. It tells me little about a fleet spread across several sites.</p>
+  <p><a href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf" data-track="medium-reliability">Read my notes on the drill</a> or <a href="https://github.com/Inblade/hostcd-quickstart">try HostCD on a disposable VM</a>.</p>
 
   <hr>
-  <p><strong>See it on your own hosts.</strong> hostcd is self-hosted and free for up to 10 hosts. <a href="/guide/install.html" data-track="cta-install">Install the control plane →</a> or read <a href="/guide/overview.html">how it works</a>.</p>
+  <p class="muted"><em>I used AI to help rewrite this report from my test results.</em></p>
 </main>
 <footer class="docfoot">
   <span class="brand" style="font-size:16px"><span class="dot"></span>hostcd</span>
   <span class="muted">Your Linux fleet, reconciled to Git.</span>
-  <span><a href="/">Home</a> · <a href="/guide/overview.html">Docs</a> · <a href="https://github.com/Inblade/hostcd-dist">GitHub</a></span>
+  <span><a href="/">Home</a> · <a href="/guide/overview.html">Docs</a> · <a href="https://github.com/Inblade/hostcd-dist">GitHub</a> · <a href="/guide/install.html" data-track="cta-install">Install</a></span>
 </footer>
 <script src="/assets/track.js" defer></script>
 </body>
