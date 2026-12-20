@@ -614,33 +614,33 @@
       <span style="color:var(--accent);font-weight:600">Read the post →</span>
     </a>
     <a href="/blog/ansible-success-drift/" data-track="resource-ansible-drift" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">Ansible ran successfully. Why are the hosts still different?</h3>
-      <p class="muted" style="margin:0 0 12px">A concrete PostgreSQL failure shows why sync status and health are different, and what a green automation run cannot prove.</p>
+      <h3 style="margin:0 0 8px">Why there's an nginx commit next to a PostgreSQL failure in my demo</h3>
+      <p class="muted" style="margin:0 0 12px">I put a failed PostgreSQL sync in the HostCD demo. Three screenshots show where to find the Git revision the agent actually tried to apply.</p>
       <span style="color:var(--accent);font-weight:600">Read the evidence →</span>
     </a>
     <a href="https://medium.com/@dkocheto/argo-cd-fixed-my-clusters-nothing-was-watching-my-hosts-so-i-built-hostcd-067028a88027" data-track="resource-why" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">Why I built hostcd</h3>
-      <p class="muted" style="margin:0 0 12px">Argo CD gave me continuous reconciliation for Kubernetes. I wanted the same operating model for Linux hosts.</p>
+      <h3 style="margin:0 0 8px">I went to show someone HostCD and got the Argo CD login page</h3>
+      <p class="muted" style="margin:0 0 12px">I'd used port 8080 twice. The orange octopus reminded me why I'd wanted something like Argo CD for my Linux servers.</p>
       <span style="color:var(--accent);font-weight:600">Read the story ↗</span>
     </a>
     <a href="/reliability/" data-track="resource-reliability" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">Seven failures, four real hosts</h3>
-      <p class="muted" style="margin:0 0 12px">Control-plane crash, corrupted state, agent failure, network partition, reboot and real drift recovery — tested live on four real hosts.</p>
+      <h3 style="margin:0 0 8px">What recovered when I stopped HostCD on a four-host Ubuntu fleet</h3>
+      <p class="muted" style="margin:0 0 12px">I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.</p>
       <span style="color:var(--accent);font-weight:600">Read the reliability report →</span>
     </a>
     <a href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf" data-track="resource-broke" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">I broke it on purpose</h3>
-      <p class="muted" style="margin:0 0 12px">The long read behind the reliability report: how each failure was injected into a live GitOps control plane, and what survived.</p>
+      <h3 style="margin:0 0 8px">How long did HostCD take to undo my edit? I timed the wrong test</h3>
+      <p class="muted" style="margin:0 0 12px">I timed a rollout on four Ubuntu machines. I wish I'd also measured how long it took an agent to restore one line of text.</p>
       <span style="color:var(--accent);font-weight:600">Read on Medium ↗</span>
     </a>
     <a href="https://dev.to/inblade/from-scheduled-ansible-to-continuous-reconciliation-on-linux-hosts-483b" data-track="resource-devto" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">From scheduled Ansible to continuous reconciliation</h3>
-      <p class="muted" style="margin:0 0 12px">Why a nightly Ansible run leaves a drift window on Linux hosts, and what changes when the fleet reconciles continuously from Git instead.</p>
+      <h3 style="margin:0 0 8px">Was it Ansible or HostCD that put my file back?</h3>
+      <p class="muted" style="margin:0 0 12px">A file came back twelve seconds after I edited it. Here's how to check which tool restored it before timing the next edit.</p>
       <span style="color:var(--accent);font-weight:600">Read on Dev.to ↗</span>
     </a>
     <a href="/blog/ansible-cron-vs-awx-continuous-reconciliation/" data-track="resource-awx" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">Cron, AWX, or continuous reconciliation?</h3>
-      <p class="muted" style="margin:0 0 12px">Ansible from cron is fine until it quietly becomes your control plane. A practical comparison with AWX and with continuous reconciliation for a growing fleet.</p>
+      <h3 style="margin:0 0 8px">Would you put this Ansible job in AWX?</h3>
+      <p class="muted" style="margin:0 0 12px">A playbook fails on web-20 and somebody fixes it by hand. Here's what I'd check in Ansible and AWX before letting the next job run.</p>
       <span style="color:var(--accent);font-weight:600">Read the comparison →</span>
     </a>
   </div>
