@@ -33,6 +33,24 @@
 <h1 id="changelog">Changelog</h1>
 <p>All notable changes to hostcd are documented here. This project uses date-based
 <code>vMAJOR.MINOR.PATCH</code> tags; security releases are called out explicitly.</p>
+<h2 id="0333--2026-12-21">[0.3.33] — 2026-12-21</h2>
+<p>A security release: Go and dependency updates for newly published
+vulnerabilities. There are no feature changes. Update the server and the
+agents.</p>
+<h3 id="security">Security</h3>
+<ul>
+<li><strong>Go 1.26.12.</strong> Binaries and the container image are now built with Go
+1.26.12, which fixes four <code>net/http</code> vulnerabilities (GO-2026-7052,
+GO-2026-7051, GO-2026-7049, GO-2026-7037). The server's HTTP/2 handling is
+reachable through the API, leader forwarding and port-forward, so a remote
+client could cause a denial of service.</li>
+<li><code>golang.org/x/net</code> updated to v0.64.0 (GO-2026-7052, GO-2026-7051,
+CVE-2026-97044): a denial of service in HTTP/2.</li>
+<li><code>github.com/beevik/etree</code> updated to v1.7.1 (GO-2026-6817), used when
+parsing SAML messages.</li>
+<li>Desktop app: <code>serde_json</code> updated to 1.0.157 (RUSTSEC-2026-0649,
+RUSTSEC-2026-0650, RUSTSEC-2026-0659).</li>
+</ul>
 <h2 id="0332--2026-12-01">[0.3.32] — 2026-12-01</h2>
 <p>Upgrade every agent in one step, add hosts from your SSH config, and check the
 installer before running it.</p>
@@ -131,7 +149,7 @@ Windows) to <code>/etc/hostcd/server.env</code>.</li>
 the SSO paths and the release pipeline. Releases are now signed offline, so a
 stolen GitHub token can no longer publish a release that servers and agents
 accept. Upgrading is recommended.</p>
-<h3 id="security">Security</h3>
+<h3 id="security-1">Security</h3>
 <ul>
 <li><strong>Port-forward no longer runs pod content on the hostcd origin.</strong> A
 forwarded web UI used to be served from the hostcd address, so its scripts
@@ -199,7 +217,7 @@ the audit-sink secret again.</li>
 now includes the audit-sink secret, the agent CA and the SAML SP key. It no
 longer counts agent tokens, which are stored as one-way digests.</li>
 </ul>
-<h3 id="security-1">Security</h3>
+<h3 id="security-2">Security</h3>
 <ul>
 <li><code>github.com/gorilla/websocket</code> updated to the upstream fix for GO-2026-6278:
 a weak random mask key on the host and node terminals. The impact on hostcd
@@ -267,7 +285,7 @@ host's desired state still waits for approval. (#246)</li>
 <h2 id="0323--2026-11-21">[0.3.23] — 2026-11-21</h2>
 <p>A security and approvals release: the rest of the approval-gate review, for
 host apps and cluster apps alike. No new resource kinds.</p>
-<h3 id="security-2">Security</h3>
+<h3 id="security-3">Security</h3>
 <ul>
 <li><strong>A cluster-app rollback no longer bypasses the approval gate.</strong> It applied a
 past revision immediately, so a single admin could change a gated cluster app
@@ -322,7 +340,7 @@ did. (#240)</li>
 <h2 id="0321--2026-11-16">[0.3.21] — 2026-11-16</h2>
 <p>A security release. The fixes from the 2026-11 security review that had landed on
 <code>main</code> are now shipped; no new resource kinds or features.</p>
-<h3 id="security-3">Security</h3>
+<h3 id="security-4">Security</h3>
 <ul>
 <li><strong>The standalone <code>hostcd</code> server authenticates <code>/status</code>, <code>/metrics</code> and
 <code>/sync</code>.</strong> When a sync token is configured these endpoints are no longer open;
@@ -422,7 +440,7 @@ the read-only banner: <code>-read-only-note</code> sets the reset-cadence senten
 <code>-read-only-link</code> renders a &quot;Learn more →&quot; link. This is what powers the public
 anonymous demo.</li>
 </ul>
-<h3 id="security-4">Security</h3>
+<h3 id="security-5">Security</h3>
 <ul>
 <li><strong>Toolchain bumped to Go 1.26.11</strong> — picks up the <code>net/http</code> fix for
 GO-2026-6859.</li>
@@ -463,7 +481,7 @@ host's previous token immediately, so the agent is briefly offline until it is
 reconfigured with the new token.</li>
 </ul>
 <h2 id="0316--2026-11-09--reliability--ha-hardening">[0.3.16] — 2026-11-09 — reliability &amp; HA hardening</h2>
-<h3 id="security-5">Security</h3>
+<h3 id="security-6">Security</h3>
 <ul>
 <li><strong>Fixed a reload-path panic (DoS):</strong> a config reload that produced a nil
 result set could panic the server; reload is now nil-safe.</li>
@@ -508,7 +526,7 @@ when its DSN is missing, adds an embedded-key SSO end-to-end check, and the
 RUSTSEC-2024-0429 glib ignore self-expires once glib reaches ≥ 0.20.</li>
 </ul>
 <h2 id="0315--2026-11-08--security-release">[0.3.15] — 2026-11-08 — security release</h2>
-<h3 id="security-6">Security</h3>
+<h3 id="security-7">Security</h3>
 <ul>
 <li><strong>High:</strong> fixed an app-destination <strong>label-scope bypass</strong> — a per-host agent
 token could read another scope's secret-bearing manifest by reporting crafted
@@ -533,7 +551,7 @@ package/service/user/group names.</li>
 release notes.</li>
 </ul>
 <h2 id="0314--2026-11-07">[0.3.14] — 2026-11-07</h2>
-<h3 id="security-7">Security</h3>
+<h3 id="security-8">Security</h3>
 <ul>
 <li>Bumped <code>golang.org/x/oauth2</code> to v0.27.0 (CVE-2025-22868).</li>
 </ul>

@@ -76,7 +76,7 @@ Open the UI and sign in as `admin` with the generated password (read it from `/e
 `curl | sh` trusts the download. To check `install.sh` first, verify it against the offline release key. The maintainer signs each release's `SHA256SUMS` with that key outside GitHub, so this check holds even if the repository, its CI or a token were compromised. It needs only OpenSSL 3:
 
 ```sh
-HOSTCD_VERSION=v0.3.32   # the release to install (pinned to the latest on hostcd.dev)
+HOSTCD_VERSION=v0.3.33   # the release to install (pinned to the latest on hostcd.dev)
 B=https://github.com/Inblade/hostcd-dist/releases/download/$HOSTCD_VERSION
 curl -fsSLO "$B/install.sh" -fsSLO "$B/SHA256SUMS" -fsSLO "$B/SHA256SUMS.sig"
 cat > hostcd-release.pem <<'EOF'

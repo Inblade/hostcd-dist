@@ -42,7 +42,7 @@
 <p>Open the UI and sign in as <code>admin</code> with the generated password (read it from <code>/etc/hostcd/server.env</code>).</p>
 <h3 id="verify-the-installer-before-running-it">Verify the installer before running it</h3>
 <p><code>curl | sh</code> trusts the download. To check <code>install.sh</code> first, verify it against the offline release key. The maintainer signs each release's <code>SHA256SUMS</code> with that key outside GitHub, so this check holds even if the repository, its CI or a token were compromised. It needs only OpenSSL 3:</p>
-<pre><code class="language-sh">HOSTCD_VERSION=v0.3.32   # the release to install (pinned to the latest on hostcd.dev)
+<pre><code class="language-sh">HOSTCD_VERSION=v0.3.33   # the release to install (pinned to the latest on hostcd.dev)
 B=https://github.com/Inblade/hostcd-dist/releases/download/$HOSTCD_VERSION
 curl -fsSLO &quot;$B/install.sh&quot; -fsSLO &quot;$B/SHA256SUMS&quot; -fsSLO &quot;$B/SHA256SUMS.sig&quot;
 cat &gt; hostcd-release.pem &lt;&lt;'EOF'
