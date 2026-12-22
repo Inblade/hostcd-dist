@@ -3,6 +3,25 @@
 All notable changes to hostcd are documented here. This project uses date-based
 `vMAJOR.MINOR.PATCH` tags; security releases are called out explicitly.
 
+## [0.3.33] — 2026-12-21
+
+A security release: Go and dependency updates for newly published
+vulnerabilities. There are no feature changes. Update the server and the
+agents.
+
+### Security
+- **Go 1.26.12.** Binaries and the container image are now built with Go
+  1.26.12, which fixes four `net/http` vulnerabilities (GO-2026-7052,
+  GO-2026-7051, GO-2026-7049, GO-2026-7037). The server's HTTP/2 handling is
+  reachable through the API, leader forwarding and port-forward, so a remote
+  client could cause a denial of service.
+- `golang.org/x/net` updated to v0.64.0 (GO-2026-7052, GO-2026-7051,
+  CVE-2026-97044): a denial of service in HTTP/2.
+- `github.com/beevik/etree` updated to v1.7.1 (GO-2026-6817), used when
+  parsing SAML messages.
+- Desktop app: `serde_json` updated to 1.0.157 (RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, RUSTSEC-2026-0659).
+
 ## [0.3.32] — 2026-12-01
 
 Upgrade every agent in one step, add hosts from your SSH config, and check the
