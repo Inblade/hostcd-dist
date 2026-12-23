@@ -625,12 +625,12 @@
     </a>
     <a href="/reliability/" data-track="resource-reliability" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
       <h3 style="margin:0 0 8px">What recovered when I stopped HostCD on a four-host Ubuntu fleet</h3>
-      <p class="muted" style="margin:0 0 12px">I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.</p>
+      <p class="muted" style="margin:0 0 12px">I stopped the server, damaged its state file and edited a login message. Here's what I could verify on four Ubuntu VMs, and what I'd test again.</p>
       <span style="color:var(--accent);font-weight:600">Read the reliability report →</span>
     </a>
     <a href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf" data-track="resource-broke" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
-      <h3 style="margin:0 0 8px">How long did HostCD take to undo my edit? I timed the wrong test</h3>
-      <p class="muted" style="margin:0 0 12px">I timed a rollout on four Ubuntu machines. I wish I'd also measured how long it took an agent to restore one line of text.</p>
+      <h3 style="margin:0 0 8px">Would my HostCD reboot test pass if I took the reboot out?</h3>
+      <p class="muted" style="margin:0 0 12px">I asked a VM to reboot, then checked whether its agent was running. One missing check meant I couldn't tell if the VM had restarted.</p>
       <span style="color:var(--accent);font-weight:600">Read on Medium ↗</span>
     </a>
     <a href="https://dev.to/inblade/from-scheduled-ansible-to-continuous-reconciliation-on-linux-hosts-483b" data-track="resource-devto" style="display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--surface);text-decoration:none;color:inherit">
