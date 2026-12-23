@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What recovered when I stopped HostCD on a four-host Ubuntu fleet - hostcd</title>
-<meta name="description" content="I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.">
+<meta name="description" content="I stopped the server, damaged its state file and edited a login message. Here's what I could verify on four Ubuntu VMs, and what I'd test again.">
 <link rel="canonical" href="https://hostcd.dev/reliability/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="hostcd">
 <meta property="og:title" content="What recovered when I stopped HostCD on a four-host Ubuntu fleet">
-<meta property="og:description" content="I ran seven checks on four Ubuntu VMs with one HostCD server. Here's what I verified after a restart, damaged state, a lost connection and a reboot.">
+<meta property="og:description" content="I stopped the server, damaged its state file and edited a login message. Here's what I could verify on four Ubuntu VMs, and what I'd test again.">
 <meta property="og:url" content="https://hostcd.dev/reliability/">
 <meta property="og:image" content="https://hostcd.dev/ui-dark.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -29,24 +29,22 @@
   </nav>
 </header>
 <main class="content" style="max-width:780px;margin:0 auto;padding:40px 22px 64px;overflow-wrap:anywhere">
-  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Engineering validation · Updated December 20, 2026</p>
+  <p class="muted mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase">Engineering validation · Updated December 2026</p>
   <h1>What recovered when I stopped HostCD on a four-host Ubuntu fleet</h1>
-  <p>I ran seven checks on October 26, 2026, in Frankfurt. <strong>All seven passed.</strong> The setup had one HostCD server and four disposable Ubuntu 24.04 VMs. I wrote the software and ran the tests myself.</p>
-  <p>The agents ran under systemd and changed packages, files and services on the machines. I enabled automatic sync, self-heal and prune for a single application called <code>base</code>.</p>
-
-  <h2>What I checked</h2>
-  <p><strong>1. First sync.</strong> Git specified two packages, <code>htop</code> and <code>chrony</code>, two files in <code>/etc</code> and a running, enabled chrony service. All four hosts came online and reported <code>Synced</code>. The app reported <code>Synced</code> and <code>Healthy</code>.</p>
-  <p><strong>2. Server restart.</strong> I stopped the server through systemd. After a three-second pause I read the first line of the message of the day on one VM. It still matched Git. I restarted the server, found <code>base</code> in the application list and checked that the same VM was online and in sync. The control plane was unavailable during the stop.</p>
-  <p><strong>3. Damaged state.</strong> With the server stopped again, I checked that <code>state.json.bak</code> existed and replaced <code>state.json</code> with invalid JSON. On restart the server recovered <code>base</code> from the local snapshot. Both copies were on the same disk.</p>
-  <p><strong>4. Agent restart.</strong> I stopped an agent, changed the login message and read back my edit. After the agent restarted, the original first line returned. The test had a 90-second timeout. I didn't record how long the repair took.</p>
-  <p><strong>5. Lost connection.</strong> I blocked one VM's outbound connection to the server. HostCD marked it offline. Its login message was intact. When I removed the rule, the VM came back online and in sync. Git stayed unchanged and I left the agent running for the duration of the test.</p>
-  <p><strong>6. VM reboot.</strong> After requesting a reboot I checked that systemd had the agent running again and that the server showed the VM online and in sync.</p>
-  <p><strong>7. Fifty extra files per host.</strong> I pushed the change and requested a refresh. I started timing after that request. About three seconds later all four hosts reported <code>Synced</code>. I checked that one new file existed on one VM. I didn't verify all 200 copies or compare each host's revision with the commit.</p>
-
-  <h2>What remains open</h2>
-  <p>I'd repeat the network test with Git changes during the outage. I'd also try restoring onto a fresh disk. This run covered a single server in one region, with no standby to take over. It tells me little about a fleet spread across several sites.</p>
-  <p><a href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf" data-track="medium-reliability">Read my notes on the drill</a> or <a href="https://github.com/Inblade/hostcd-quickstart">try HostCD on a disposable VM</a>.</p>
-
+  <p>I kept coming back to one line in <code>/etc/motd</code>. With the server down I wanted that line to stay put. Later I went out of my way to change it. Both times I checked what was on disk over SSH.</p>
+  <p>I ran these seven checks on October 26, 2026, in Frankfurt. <strong>All seven passed.</strong> I wrote both HostCD and the tests. I had one server, no standby and four disposable Ubuntu 24.04 VMs.</p>
+  <h2>What was on the machines</h2>
+  <p><strong>1. First sync.</strong> I gave the agents one application, <code>base</code>, with automatic sync, self-heal and prune enabled. Git specified <code>htop</code>, <code>chrony</code>, two files under <code>/etc</code> and a running, enabled chrony service. All four machines came online and reported <code>Synced</code>. The app showed <code>Synced</code> and <code>Healthy</code>.</p>
+  <h2>I stopped the server twice</h2>
+  <p><strong>2. Restart.</strong> Three seconds after stopping the server I read the first line of <code>/etc/motd</code> on one VM. It still matched Git. When I started the server again, <code>base</code> was there and that VM came back online and in sync.</p>
+  <p><strong>3. Damaged state.</strong> The second time I checked for <code>state.json.bak</code> and wrote invalid JSON to <code>state.json</code>. On restart I found <code>base</code> in the application list again. An older copy would have had the same name. I can&#39;t tell how recent the recovered settings were. Both files lived on the same disk.</p>
+  <h2>What happened to the login message?</h2>
+  <p><strong>4. Agent stopped.</strong> I stopped the agent and replaced the login message. I read back <code>DRIFT: edited by hand</code> before restarting the agent. The original line came back. I allowed 90 seconds for that check and didn&#39;t record the elapsed time.</p>
+  <p><strong>5. Connection blocked.</strong> On another VM I left the agent running and blocked its outbound connection to HostCD. The server listed it as offline. I could still log in and read the original line. Once I removed the rule, the VM came back online and in sync. Git hadn&#39;t changed.</p>
+  <h2>What I missed in the last two tests</h2>
+  <p><strong>6. Reboot.</strong> I requested a reboot and waited 25 seconds before polling systemd. The agent was active and HostCD showed the VM online and <code>Synced</code>. I never compared Linux boot IDs. The same checks could pass if the machine stayed up.</p>
+  <p><strong>7. Fifty more files per host.</strong> I started the clock after pushing to Git and requesting a refresh. About three seconds later all four hosts reported <code>Synced</code>. I checked that <code>load-1.conf</code> existed on one VM. I didn&#39;t verify the other 199 copies or match the reported revisions to my commit.</p>
+  <p><a data-track="medium-reliability" href="https://medium.com/@dkocheto/i-broke-my-gitops-control-plane-on-purpose-heres-what-survived-40d11e9171cf">Read my notes on the reboot test</a> or <a href="https://github.com/Inblade/hostcd-quickstart">try HostCD on a disposable VM</a>.</p>
   <hr>
   <p class="muted"><em>I used AI to help rewrite this report from my test results.</em></p>
 </main>
